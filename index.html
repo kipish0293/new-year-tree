@@ -21,15 +21,17 @@ figure{margin:0;width:min(92vw,720px);text-align:center;transform:scale(.05);tra
 figure>img,figure>video,figure>canvas{max-width:100%;max-height:68vh;border:8px solid #fff6e6;border-radius:6px}
 figcaption{margin:12px}
 [hidden]{display:none!important}
+#zoom{position:fixed;z-index:3;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}#zoom button{width:46px;height:46px;padding:0;font-size:26px}
 </style>
 </head>
 <body>
 <h1>Ёлка воспоминаний</h1>
 <nav><button id="play">Запустить показ</button><button id="next">Следующий шар</button></nav>
 <div id="modal"><figure>
-<img id="img" alt=""><video id="vid" playsinline controls></video><canvas id="fake" width="640" height="400"></canvas>
+<img id="img" alt=""><video id="vid" playsinline></video><canvas id="fake" width="640" height="400"></canvas>
 <figcaption id="cap"></figcaption></figure></div>
 <button id="exit" hidden></button>
+<div id="zoom"><button id="zin" aria-label="Приблизить">+</button><button id="zout" aria-label="Отдалить">−</button></div>
 <canvas id="back"></canvas><canvas id="front"></canvas>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -85,7 +87,7 @@ function texture(w,h,paint){const c=document.createElement('canvas');c.width=w;c
 
 const needles=texture(128,256,x=>{
   x.lineCap='round';
-  for(let i=0;i<420;i++){
+  for(let i=0;i<1100;i++){
     const t=Math.random(),py=250-t*240,side=Math.random()<.5?-1:1,len=(1-t*.7)*rnd(30,62);
     x.strokeStyle=`hsl(${rnd(135,160)},${rnd(40,60)}%,${rnd(14,36)}%)`;x.lineWidth=3;
     x.beginPath();x.moveTo(64,py);x.lineTo(64+side*len,py-rnd(10,32));x.stroke();
@@ -94,11 +96,30 @@ const needles=texture(128,256,x=>{
 });
 const leaf=new THREE.PlaneGeometry(.7,1.15);leaf.translate(0,.55,0);leaf.rotateX(Math.PI/2);
 const leafMat=new THREE.MeshLambertMaterial({map:needles,alphaTest:.35,side:THREE.DoubleSide,emissive:0x07170f});
-for(let i=0;i<750;i++){
-  const y=.95+5.2*(1-Math.sqrt(1-i/750*.98)),a=i*2.39996,len=Math.min(1.25,radius(y)*.7+.25);
+const N=2600,pine=new THREE.InstancedMesh(leaf,leafMat.clone(),N),o=new THREE.Object3D(),tint=new THREE.Color();
+o.rotation.order='YXZ';
+for(let i=0;i<N;i++){
+  const y=.95+5.25*(1-Math.sqrt(1-i/N*.985)),a=i*2.39996,len=Math.min(1.15,radius(y)*.7+.25)*rnd(.75,1.05);
   const r=Math.max(0,radius(y)-len);
-  const m=add(leaf,leafMat,Math.sin(a)*r,y+.2,Math.cos(a)*r);
-  m.rotation.order='YXZ';m.rotation.set(rnd(.15,.55),a,rnd(-.5,.5));m.scale.setScalar(len/1.1);
+  o.position.set(Math.sin(a)*r,y+rnd(.05,.3),Math.cos(a)*r);
+  o.rotation.set(rnd(.05,.6),a+rnd(-.15,.15),rnd(-.9,.9));o.scale.setScalar(len/1.1);o.updateMatrix();
+  pine.setMatrixAt(i,o.matrix);pine.setColorAt(i,tint.setHSL(.4,.2,i%11?rnd(.6,.9):1));
+}
+tree.add(pine);
+add(new THREE.CylinderGeometry(.02,.07,1,8),lam(0x1d5c38),0,6,0);
+for(let i=0;i<30;i++){
+  const m=add(leaf,leafMat,0,5.75+i*.022,0);m.rotation.order='YXZ';m.rotation.set(-rnd(.5,1.2),i*2.4,0);m.scale.setScalar(.45-i*.008);
+}
+const brown=lam(0x7a4a24),red=shiny(0xc8232c),white=shiny(0xf4f4f4);
+for(let i=0;i<34;i++){
+  const y=rnd(1.2,5),a=i*1.9+.7,r=radius(y)-.02;
+  const c=add(new THREE.SphereGeometry(.1,7,6),brown,Math.sin(a)*r,y,Math.cos(a)*r);c.scale.y=1.7;
+}
+for(let i=0;i<16;i++){
+  const y=1.3+i*.24,a=i*2.7+2,r=radius(y)+.06,g=new THREE.Group();
+  g.position.set(Math.sin(a)*r,y,Math.cos(a)*r);g.rotation.set(0,a,rnd(-.4,.4));tree.add(g);
+  for(let k=0;k<6;k++){const p=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.07,8),k%2?white:red);p.position.y=-k*.07;g.add(p)}
+  const hook=new THREE.Mesh(new THREE.TorusGeometry(.07,.028,8,12,Math.PI),red);hook.position.set(.07,.035,0);g.add(hook);
 }
 add(new THREE.ConeGeometry(1.7,5,24),lam(0x0d3323),0,3.5,0);
 add(new THREE.CylinderGeometry(.3,.42,1.2,12),lam(0x5a371f),0,.5,0);
@@ -120,8 +141,9 @@ for(let i=0;i<420;i++){
 }
 const shape=new THREE.Shape();
 for(let i=0;i<10;i++){const a=i*Math.PI/5,r=i%2?.2:.5;shape[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}
-add(new THREE.ExtrudeGeometry(shape,{depth:.12,bevelSize:.03,bevelThickness:.03}),shiny(0xffd35a),0,6.6,-.06);
-light(0xffc94a,2.4,0,6.6,0);
+add(new THREE.ExtrudeGeometry(shape,{depth:.12,bevelSize:.03,bevelThickness:.03}),shiny(0xffd35a),0,6.72,-.06);
+light(0xffc94a,2.4,0,6.72,0);
+add(new THREE.CylinderGeometry(.07,.1,.3,10),shiny(0xffd35a),0,6.42,0);
 
 const shade=add(new THREE.PlaneGeometry(9,9),new THREE.MeshBasicMaterial({map:glow,color:0x3a4f80,transparent:true,opacity:.55,depthWrite:false}),0,.05,0);
 shade.rotation.x=-Math.PI/2;
@@ -168,6 +190,19 @@ const balls=MEDIA.map((item,i)=>{
   b.position.set(Math.sin(a)*r,y,Math.cos(a)*r);
   b.rotation.y=a;
   b.userData={i,a,y,r};
+  for(let n=-2;n<=2;n++){
+    const len=.8-Math.abs(n)*.12,from=Math.max(0,r-len),q=a+n*.05;
+    const m=add(leaf,leafMat,Math.sin(q)*from,y+.66-Math.abs(n)*.03,Math.cos(q)*from);
+    m.rotation.order='YXZ';m.rotation.set(.22,a+n*.22,n*.3);m.scale.setScalar(len/1.1);
+  }
+  const twig=add(new THREE.CylinderGeometry(.015,.03,r,6),lam(0x4a2f1b),Math.sin(a)*r/2,y+.53,Math.cos(a)*r/2);
+  twig.rotation.order='YXZ';twig.rotation.set(Math.PI/2,a,0);
+  const thread=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.2,6),gold);thread.position.y=.43;b.add(thread);
+  item.date=item.date||`${String(3+i*2).padStart(2,'0')}.12.2025`;
+  const tag=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true,map:texture(256,72,t=>{
+    t.fillStyle='#0b1533cc';t.fillRect(20,8,216,56);t.fillStyle='#fff6e6';t.font='36px Georgia';t.textAlign='center';t.fillText(item.date,128,49);
+  })}));
+  tag.position.y=-.38;tag.scale.set(.62,.175,1);tag.visible=false;b.add(tag);b.userData.tag=tag;
   tree.add(b);return b;
 });
 
@@ -262,7 +297,7 @@ function open(i){
   $('img').hidden=video||!m.src;
   v.hidden=!(video&&m.src);
   $('fake').hidden=!!m.src;
-  $('cap').textContent=m.title;
+  $('cap').textContent=m.title+', '+m.date;
   if(!m.src){
     const start=performance.now();
     const loop=t=>{placeholder($('fake'),i,video?t-start:0);if(video)frame=requestAnimationFrame(loop)};
@@ -273,7 +308,7 @@ function open(i){
     v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});
   }else{
     const im=$('img'),id=job;im.hidden=true;$('cap').textContent='Загружаю…';
-    im.onload=()=>{if(id!==job)return;im.hidden=false;$('cap').textContent=m.title;
+    im.onload=()=>{if(id!==job)return;im.hidden=false;$('cap').textContent=m.title+', '+m.date;
       if(auto){clearTimeout(timer);timer=setTimeout(done,PHOTO_SECONDS*1000)}};
     im.onerror=()=>{if(id===job)fail(i)};
     im.removeAttribute('src');im.src=m.src;
@@ -323,15 +358,28 @@ $('modal').onclick=e=>{if(e.target===$('modal'))stop()};
 addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
 
 const el=renderer.domElement, ray=new THREE.Raycaster();
-let down=null,lastX=0,moved=0;
-el.onpointerdown=e=>{down=true;lastX=e.clientX;moved=0;el.setPointerCapture(e.pointerId)};
+let moved=0,zoom=0,viewY=3.4,pinch=0;
+const pts=new Map();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function zoomBy(d){if(focus)stop();zoom=clamp(zoom+d,0,1)}
+$('zin').onclick=()=>zoomBy(.25);$('zout').onclick=()=>zoomBy(-.25);
+el.addEventListener('wheel',e=>{e.preventDefault();zoomBy(-e.deltaY*.0015)},{passive:false});
+const span=()=>{const [p,q]=[...pts.values()];return Math.hypot(p.x-q.x,p.y-q.y)};
+el.onpointerdown=e=>{
+  if(!pts.size)moved=0;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});el.setPointerCapture(e.pointerId);
+  if(pts.size===2){pinch=span();moved=99}
+};
 el.onpointermove=e=>{
-  if(!down)return;
-  const dx=e.clientX-lastX;lastX=e.clientX;moved+=Math.abs(dx);
-  if(moved>6){if(focus)stop();tree.rotation.y+=dx*.01;}
+  const p=pts.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(pts.size===2){const d=span();zoomBy((d-pinch)*.004);pinch=d;return}
+  moved+=Math.abs(dx)+Math.abs(dy);
+  if(moved>6){if(focus)stop();tree.rotation.y+=dx*.01;if(zoom>0)viewY=clamp(viewY+dy*.01,1,6)}
 };
 el.onpointerup=e=>{
-  down=false;
+  pts.delete(e.pointerId);
+  if(pts.size)return;
   if(moved>6)return;
   ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera);
   const hit=ray.intersectObjects(balls)[0];
@@ -340,16 +388,18 @@ el.onpointerup=e=>{
     show(hit.object.userData.i);
   }
 };
-el.onpointercancel=()=>down=false;
+el.onpointercancel=e=>pts.delete(e.pointerId);
 
 (function render(){
   requestAnimationFrame(render);
   if(targetRot!==null)tree.rotation.y+=(targetRot-tree.rotation.y)*.06;
-  goal.set(0,focus?focus.y:3.4,focus?focus.r+Math.max(4,2/camera.aspect):dist);
+  const close=Math.max(4,2/camera.aspect);
+  goal.set(0,focus?focus.y:3.4+(viewY-3.4)*zoom,focus?focus.r+close:dist+(1.6+close-dist)*zoom);
   camera.position.lerp(goal,.05);
-  goal.set(0,focus?focus.y:3.1,focus?focus.r:0);
+  goal.set(0,focus?focus.y:3.1+(viewY-3.1)*zoom,focus?focus.r:1.6*zoom);
   look.lerp(goal,.05);camera.lookAt(look);
   decor(performance.now());
+  balls.forEach(n=>{const u=n.userData;u.tag.visible=(!!focus||zoom>.35)&&Math.cos(u.a+tree.rotation.y)>.75});
   renderer.render(scene,camera);
 })();
 </script>
