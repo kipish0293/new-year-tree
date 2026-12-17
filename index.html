@@ -43,6 +43,11 @@ figcaption{position:absolute;left:0;right:0;bottom:0;margin:0;padding:30px 12px 
 #modal.open~button{right:10px!important;left:auto!important;padding:8px 14px;font-size:14px;opacity:.85}
 #modal.open~#exit{top:calc(10px + env(safe-area-inset-top,0px))}
 #modal.open~#snd{top:calc(56px + env(safe-area-inset-top,0px))!important}
+/* вся ширина, высота по пропорциям кадра */
+#modal{background:#040818f2}
+figure{position:relative;inset:auto;width:100vw;background:transparent}
+figure>img,figure>video,figure>canvas,figure>.fill{width:100%;height:auto;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);object-fit:contain;background:transparent}
+figcaption{position:static;padding:12px;background:none}
 </style>
 </head>
 <body>
