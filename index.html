@@ -32,6 +32,17 @@ figure>img,figure>video{min-height:min(62vh,600px);max-width:calc(96vw - 34px);o
 figcaption{margin:12px 4px 2px;font-size:20px;color:#ffe29a;letter-spacing:.04em}
 figcaption::before{content:"✦ "}figcaption::after{content:" ✦"}
 @media (orientation:landscape) and (max-height:500px){#modal{padding:8px}figure>img,figure>video{min-height:0;max-height:calc(100dvh - 90px)}}
+/* на весь экран */
+#modal{padding:0;background:#040818}
+.open figure{transform:none}
+figure{position:fixed;inset:0;width:100%;max-width:none;padding:0;border:0;border-radius:0;box-shadow:none;background:#040818}
+figure::before,figure::after{display:none}
+figure>img,figure>video,figure>canvas{width:100%;height:100%;min-height:0;max-width:none;max-height:none;margin:0;border:0;border-radius:0;object-fit:contain;background:#040818}
+figure>.fill{object-fit:cover}
+figcaption{position:absolute;left:0;right:0;bottom:0;margin:0;padding:30px 12px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#000b);pointer-events:none}
+#modal.open~button{right:10px!important;left:auto!important;padding:8px 14px;font-size:14px;opacity:.85}
+#modal.open~#exit{top:calc(10px + env(safe-area-inset-top,0px))}
+#modal.open~#snd{top:calc(56px + env(safe-area-inset-top,0px))!important}
 </style>
 </head>
 <body>
@@ -434,7 +445,11 @@ el.onpointercancel=e=>pts.delete(e.pointerId);
 (()=>{
   const v=$('vid'),btn=document.createElement('button');
   btn.style.cssText='position:fixed;z-index:6;left:12px;top:calc(56px + env(safe-area-inset-top,0px))';
-  document.body.append(btn);
+  btn.id='snd';document.body.append(btn);
+  // заполняем экран, если кадр и экран одной ориентации (иначе показываем целиком)
+  const fit=(el,w,h)=>el.classList.toggle('fill',(w<h)===(innerWidth<innerHeight));
+  $('img').addEventListener('load',e=>fit(e.target,e.target.naturalWidth,e.target.naturalHeight));
+  v.addEventListener('loadedmetadata',()=>fit(v,v.videoWidth,v.videoHeight));
   let ac,out,file,useFile=true,on=true,started=false,next=0,n=0;
   // Jingle Bells (1857): [частота, длительность в долях]
   const E=659.3,G=784,C=523.3,D=587.3,F=698.5;
@@ -478,5 +493,8 @@ el.onpointercancel=e=>pts.delete(e.pointerId);
   sync();
 })();
 </script>
+<div id="hello" style="position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:22px;align-items:center;justify-content:center;background:radial-gradient(circle,#22356ee6,#040818fa);text-align:center;font-size:30px;color:#ffe29a">
+<div style="font-size:70px">🎄</div><div>С Новым годом!</div>
+<button style="font-size:22px;padding:14px 30px;background:#ffd35a" onclick="this.parentNode.remove()">Зажечь ёлку</button></div>
 </body>
 </html>
