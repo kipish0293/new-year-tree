@@ -22,6 +22,16 @@ figure>img,figure>video,figure>canvas{max-width:100%;max-height:68vh;border:8px 
 figcaption{margin:12px}
 [hidden]{display:none!important}
 #zoom{position:fixed;z-index:3;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}#zoom button{width:46px;height:46px;padding:0;font-size:26px}
+/* окно просмотра */
+#modal{background:radial-gradient(circle at 50% 40%,#22356ee6,#040818f5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:calc(108px + env(safe-area-inset-top,0px)) 10px calc(16px + env(safe-area-inset-bottom,0px))}
+figure{position:relative;width:auto;max-width:min(96vw,1000px);padding:12px;border-radius:22px;background:linear-gradient(145deg,#8f1d2c,#4d0f22);border:2px solid #ffd35a;box-shadow:0 0 40px #ffd35a66,0 24px 60px #000a}
+figure::before,figure::after{content:"❄";position:absolute;top:-18px;font-size:32px;color:#fff;text-shadow:0 0 12px #9fd0ff}
+figure::before{left:-6px}figure::after{right:-6px}
+figure>img,figure>video,figure>canvas{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 220px);max-height:calc(100dvh - 220px);border:3px solid #ffe29a;border-radius:14px;background:#000}
+figure>img,figure>video{min-height:min(62vh,600px);max-width:calc(96vw - 34px);object-fit:contain;background:#1a0710}
+figcaption{margin:12px 4px 2px;font-size:20px;color:#ffe29a;letter-spacing:.04em}
+figcaption::before{content:"✦ "}figcaption::after{content:" ✦"}
+@media (orientation:landscape) and (max-height:500px){#modal{padding:8px}figure>img,figure>video{min-height:0;max-height:calc(100dvh - 90px)}}
 </style>
 </head>
 <body>
@@ -444,7 +454,9 @@ el.onpointercancel=e=>pts.delete(e.pointerId);
   },100);
   function sync(){
     btn.textContent=on?'🔊 Звук':'🔇 Без звука';
-    const play=started&&on&&v.paused&&!document.hidden;
+    const play=started&&on&&!document.hidden;
+    const level=v.paused?1:.25; // во время видео мелодия тише
+    if(out)out.gain.value=.5*level;
     if(file){play&&useFile?file.play().catch(()=>{}):file.pause()}
     if(ac){play?ac.resume():ac.suspend()}
   }
@@ -453,13 +465,14 @@ el.onpointercancel=e=>pts.delete(e.pointerId);
     v.load(); // разрешает iPhone потом включать видео со звуком
     const A=window.AudioContext||window.webkitAudioContext;
     if(A){ac=new A();out=ac.createGain();out.gain.value=.5;out.connect(ac.destination)}
-    file=new Audio('music.mp3');file.loop=true;file.volume=.4;
+    file=new Audio('music.mp3');file.loop=true;file.volume=.8;
     file.onerror=()=>{useFile=false};
+    if(ac)ac.createMediaElementSource(file).connect(out); // так громкость меняется и на iPhone
     sync();
   }
   addEventListener('click',start,{capture:true,once:true});
   btn.onclick=()=>{on=!on;sync()};
-  ['play','pause','emptied'].forEach(e=>v.addEventListener(e,sync));
+  ['play','playing','pause','emptied'].forEach(e=>v.addEventListener(e,sync));
   v.addEventListener('click',()=>{v.muted=false});
   document.addEventListener('visibilitychange',sync);
   sync();
